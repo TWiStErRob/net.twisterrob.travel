@@ -75,7 +75,7 @@ class ResultChangesCalculator {
 		val newDesc = newStatus.description
 		return when {
 			oldDesc != null && newDesc != null -> {
-				if (oldDesc != newDesc) {
+				if (!oldDesc.sameTextAs(newDesc)) {
 					DescriptionChange.Changed(oldDesc, newDesc)
 				} else {
 					val oldBranches = oldStatus.branchStatuses
@@ -93,6 +93,17 @@ class ResultChangesCalculator {
 			else /* oldDesc == null && newDesc == null */ -> DescriptionChange.Missing
 		}
 	}
+
+	/**
+	 * Feeds are not consistent about whitespace: the same status can arrive with or without
+	 * trailing spaces, or with different runs of whitespace. HTML collapses whitespace anyway,
+	 * so such differences should not be reported as a description change.
+	 */
+	private fun String.sameTextAs(other: String): Boolean =
+		normalizeWhitespace() == other.normalizeWhitespace()
+
+	private fun String.normalizeWhitespace(): String =
+		trim().replace(WHITESPACE, " ")
 
 	private fun diffError(oldResult: Result, newResult: Result): Changes {
 		val oldError = (oldResult as? Result.ErrorResult)?.error
@@ -117,5 +128,9 @@ class ResultChangesCalculator {
 				error("Neither result has an error: ${oldResult}, ${newResult}")
 			}
 		}
+	}
+
+	private companion object {
+		private val WHITESPACE = Regex("\\s+")
 	}
 }
